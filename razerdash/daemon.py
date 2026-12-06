@@ -39,16 +39,31 @@ class Daemon:
         # animated background or an unchanged bar doesn't log every poll.
         self._sent = {}
         self._logged = {}
+        self._keymap_warned = set()  # paths whose load failure is logged
 
     def stop(self, *_):
         self._stop = True
 
     def _keymap(self, path):
-        if path:
-            try:
-                return KeyMap.load(path)
-            except (OSError, KeyMapError) as e:
-                log.warning("keymap load failed (%s); using full rows/columns", e)
+        """Load a device's keymap, re-read every tick so a newly created or
+        edited file is picked up. A failure is logged once per path and
+        error, not every tick; a successful load re-arms the warning."""
+        if not path:
+            return None
+        try:
+            km = KeyMap.load(path)
+        except FileNotFoundError:
+            msg = (f"keymap {path} does not exist; named-key bindings are "
+                   "skipped and row/column bars span the full matrix. Run "
+                   "`razerdash explain` in a terminal to create it")
+        except (OSError, KeyMapError) as e:
+            msg = f"keymap load failed ({e}); using full rows/columns"
+        else:
+            self._keymap_warned.discard(path)
+            return km
+        if path not in self._keymap_warned:
+            self._keymap_warned.add(path)
+            log.warning("%s", msg)
         return None
 
     def _find_devices(self, config):

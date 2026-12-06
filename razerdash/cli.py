@@ -7,6 +7,7 @@ import os
 import sys
 
 from . import calibrate as calibrate_mod
+from . import keymap_setup
 from .backend import get_backend
 from .config import ConfigError, ConfigWatcher, load_config
 from .context import metric_context
@@ -29,6 +30,16 @@ def _setup_logging(verbose: bool):
     )
 
 
+def _offer_keymaps(args, cfg, backend):
+    """In a terminal, offer to create any configured keymap that doesn't
+    exist yet. Never under systemd (no tty) or with --no-prompt."""
+    if args.no_prompt or not (sys.stdin.isatty() and sys.stdout.isatty()):
+        return
+    if keymap_setup.missing_keymaps(cfg):
+        keymap_setup.offer(cfg, backend)
+        print()
+
+
 def cmd_run(args) -> int:
     watcher = ConfigWatcher(args.config)
     try:
@@ -37,6 +48,7 @@ def cmd_run(args) -> int:
         print(f"config error: {e}", file=sys.stderr)
         return 2
     backend = get_backend(args.backend, logging.getLogger("razerdash"))
+    _offer_keymaps(args, watcher.config, backend)
     Daemon(watcher, backend, once=args.once).run()
     return 0
 
@@ -56,6 +68,10 @@ def _device_views(cfg, backend, fallback_dims=None):
         if d.keymap:
             try:
                 keymaps[name] = KeyMap.load(d.keymap)
+            except FileNotFoundError:
+                print(f"({name} keymap {d.keymap} does not exist; run "
+                      "`razerdash explain` in a terminal to create it)",
+                      file=sys.stderr)
             except (OSError, KeyMapError) as e:
                 print(f"(keymap {d.keymap} not loaded: {e})", file=sys.stderr)
     return dims, keymaps
@@ -69,6 +85,7 @@ def cmd_query(args) -> int:
         return 2
     prom = Prometheus(cfg.prometheus.url, cfg.prometheus.timeout)
     backend = get_backend(args.backend)
+    _offer_keymaps(args, cfg, backend)
     # Explicit --rows/--cols override the probe; the 8x23 defaults mean "ask
     # the hardware, or the mock profile for that device when detached".
     flags = (args.rows, args.cols)
@@ -106,6 +123,7 @@ def cmd_explain(args) -> int:
         print(f"config error: {e}", file=sys.stderr)
         return 2
     backend = get_backend(args.backend)
+    _offer_keymaps(args, cfg, backend)
     dims, keymaps = _device_views(cfg, backend)
     values = None
     if args.values:
@@ -206,6 +224,9 @@ def main(argv=None) -> int:
     p.add_argument("--config", default=DEFAULT_CONFIG)
     p.add_argument("--backend", choices=["auto", "openrazer", "mock"], default="auto")
     p.add_argument("-v", "--verbose", action="store_true")
+    p.add_argument("--no-prompt", action="store_true",
+                   help="never offer to create missing keymaps "
+                        "(implied when not run from a terminal)")
     p.set_defaults(func=cmd_run, once=False)
 
     sub = p.add_subparsers(dest="cmd")
