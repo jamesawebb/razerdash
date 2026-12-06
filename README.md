@@ -234,8 +234,8 @@ bindings:
 ```
 
 Groups that reference keys by name (e.g. `m1`, `f1`, `"1"`) need a `keymap`
-from `razerdash calibrate`; a binding using one before calibration is skipped
-with a warning instead of taking the dashboard down. The example config ships a
+(see [Missing keymaps](#missing-keymaps)); a binding using one without it is
+skipped with a warning instead of taking the dashboard down. The example config ships a
 palette of these (macro column, number-row digits, F-key clusters) as
 placeholders.
 
@@ -432,11 +432,35 @@ python -m razerdash query
 # cobra-cpu: value=41.20 norm=41% group=row:3 keys=23 lit=9 method=fill_threshold
 ```
 
-## Calibrate (recommended, on the real keyboard)
+## Keymaps
 
 The OpenRazer matrix has gaps (not every cell is a physical key) and the exact
-dimensions vary by model. Build a keymap once so row/column groups skip gaps and
-you can name keys:
+dimensions vary by model. A keymap lets row/column groups skip gaps and lets
+you name keys.
+
+### Missing keymaps
+
+If `config.yaml` names a keymap file that doesn't exist, `razerdash run`,
+`explain` and `query` offer to create it when run in a terminal:
+
+```
+keyboard: keymap ~/.config/razerdash/keymap.yaml does not exist.
+  These bindings name keys and are skipped without it: cobra-mem, ...
+    [c] copy the bundled BlackWidow V4 keymap
+    [k] calibrate now (lights each cell of Razer BlackWidow V4 in turn)
+    [s] skip for now
+  choice [c]:
+```
+
+Bundled keymaps (in `razerdash/keymaps/`) cover the BlackWidow V4 and the
+Firefly V2; `[k]` appears only while the device is attached. An existing file
+is never overwritten. Nothing prompts without a terminal (the systemd service)
+or with `--no-prompt`; the daemon instead logs the missing file once and picks
+it up as soon as it appears, no restart needed.
+
+### Calibrate (on the real keyboard)
+
+Build a keymap from scratch, or fix one key in place:
 
 ```sh
 razerdash calibrate            # lights each cell; type its name, 'qqq' to finish
@@ -513,7 +537,8 @@ for t in tests/test_*.py; do ~/.local/share/pipx/venvs/razerdash/bin/python "$t"
 | `razerdash calibrate`    | interactively build a keymap                   |
 | `razerdash webedit`      | edit the keymap graphically in a browser       |
 
-Global flags: `--config PATH`, `--backend {auto,openrazer,mock}`, `-v`.
+Global flags: `--config PATH`, `--backend {auto,openrazer,mock}`, `-v`,
+`--no-prompt` (never offer to create missing keymaps).
 
 ## Licence
 

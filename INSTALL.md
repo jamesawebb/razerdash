@@ -51,10 +51,18 @@ razerdash list-devices     # expect: matched: Razer BlackWidow V4  matrix=8x23
 The journal should show `drew Razer BlackWidow V4: ...`. If it says
 `... (mock)`, see gotcha #1.
 
-## 5. (Optional) Calibrate
+## 5. Keymaps
 
-Only needed to reference keys by name (`m1`, `f1`, `mute`, …) or to skip the
-matrix's physical gaps:
+The example config names a keymap per device (`keymap.yaml`, `mousepad.yaml`
+next to `config.yaml`); bindings that reference keys by name (`m1`, `f1`, `"1"`)
+need it. The first `razerdash explain` in a terminal offers to copy the bundled
+keymap for each model, or to calibrate one:
+
+```sh
+razerdash explain          # answer [c] to copy the bundled keymap
+```
+
+To build one from scratch instead:
 
 ```sh
 razerdash calibrate        # lights each cell; type its name, 'qqq' to finish
@@ -63,8 +71,6 @@ razerdash calibrate        # lights each cell; type its name, 'qqq' to finish
 Many matrix cells have no LED behind them (the first cell usually included) —
 if nothing lights, press Enter to skip. Always name the key that is lit, even
 if the coordinates seem off.
-
-Then set `keymap: ~/.config/razerdash/keymap.yaml` in your config.
 
 For touch-ups afterwards (fix one name, mark a missed key) there's a graphical
 editor — click a cell in the browser and that key lights up on the keyboard:

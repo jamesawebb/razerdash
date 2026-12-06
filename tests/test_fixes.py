@@ -60,6 +60,7 @@ for p in (bad_yaml, bad_shape, bad_cells):
 
 
 d = Daemon.__new__(Daemon)
+d._keymap_warned = set()
 assert d._keymap(bad_yaml) is None  # warns, no raise
 print("2. corrupt keymap -> KeyMapError, daemon degrades: OK")
 
